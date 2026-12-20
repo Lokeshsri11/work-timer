@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Work Timer">
+<meta name="theme-color" content="#08090c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Work Timer</title>
+<style>
+  :root {
+    --bg: #08090c;
+    --panel: rgba(255,255,255,.04);
+    --line: rgba(255,255,255,.08);
+    --text: #f4f6f8;
+    --dim: #8b93a1;
+    --green: #34d399;
+    --red: #fb7185;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    overflow: hidden;
+    background-image: radial-gradient(1200px 600px at 20% -10%, rgba(52,211,153,.07), transparent 60%),
+                      radial-gradient(900px 500px at 90% 110%, rgba(99,102,241,.08), transparent 60%);
+  }
+  .app {
+    width: 100%;
+    height: 100%;
+    max-width: 1060px;
+    display: flex;
+    gap: clamp(12px, 4vw, 40px);
+    align-items: center;
+    justify-content: center;
+  }
+  /* ---- left: timer ---- */
+  .timer-col {
+    flex: 1 1 55%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 3vh, 26px);
+    min-width: 0;
+  }
+  .date { color: var(--dim); font-size: clamp(11px, 1.6vh, 14px); letter-spacing: .18em; text-transform: uppercase; }
+  .clock {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: clamp(56px, 17vh, 130px);
+    line-height: 1;
+    letter-spacing: .02em;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 40px rgba(52,211,153,.12);
+    transition: color .2s;
+  }
+  .clock.running { color: var(--green); }
+  .clock.running .dots { animation: blink 1s steps(1) infinite; }
+  .dots { color: var(--dim); transition: color .2s; }
+  .clock.running .dots { color: var(--green); }
+  @keyframes blink { 50% { opacity: .25; } }
+  .state { color: var(--dim); font-size: clamp(11px, 1.7vh, 14px); letter-spacing: .22em; text-transform: uppercase; min-height: 1.2em; }
+  .btn {
+    appearance: none;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    font-size: clamp(15px, 2.2vh, 18px);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #04110b;
+    background: var(--green);
+    padding: clamp(12px, 2.2vh, 18px) clamp(44px, 9vw, 88px);
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 10px 30px rgba(52,211,153,.25);
+    transition: transform .12s ease, box-shadow .2s, background .2s, color .2s;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn.stop {
+    color: #2a0709;
+    background: var(--red);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 10px 30px rgba(251,113,133,.22);
+  }
+  /* ---- right: today ---- */
+  .today-col {
+    flex: 1 1 45%;
+    max-width: 460px;
+    height: min(92%, 640px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.8vh, 16px);
+    min-width: 0;
+  }
+  .total-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: clamp(14px, 2.6vh, 24px) clamp(16px, 2.4vw, 26px);
+    text-align: center;
+  }
+  .total-label { color: var(--dim); font-size: clamp(10px, 1.5vh, 13px); letter-spacing: .22em; text-transform: uppercase; }
+  .total {
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: clamp(26px, 6.5vh, 46px);
+    font-variant-numeric: tabular-nums;
+    margin-top: .3em;
+  }
+  .sessions {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px;
+    scrollbar-width: none;
+  }
+  .sessions::-webkit-scrollbar { display: none; }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: clamp(8px, 1.4vh, 12px) clamp(12px, 1.6vw, 16px);
+    font-family: var(--mono);
+    font-size: clamp(12px, 1.9vh, 15px);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .row .range { color: var(--dim); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .len { font-weight: 600; }
+  .row .del {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    font-size: 15px; cursor: pointer; padding: 4px 6px; border-radius: 8px; line-height: 1;
+  }
+  .row .del:active { color: var(--red); }
+  .empty { color: var(--dim); text-align: center; font-size: clamp(11px, 1.7vh, 14px); padding: 18px 0; }
+  .clear {
+    appearance: none; border: 0; background: transparent; cursor: pointer;
+    color: var(--dim); font: inherit; font-size: clamp(10px, 1.6vh, 12px);
+    letter-spacing: .18em; text-transform: uppercase; padding: 6px; border-radius: 10px;
+  }
+  .clear:active { color: var(--red); }
+  /* portrait / narrow: stack */
+  @media (orientation: portrait), (max-width: 620px) {
+    .app { flex-direction: column; gap: clamp(10px, 2.5vh, 22px); padding-top: env(safe-area-inset-top); }
+    .timer-col { flex: 0 0 auto; }
+    .clock { font-size: clamp(52px, 12vh, 96px); }
+    .today-col { width: 100%; max-width: 420px; flex: 1 1 auto; height: auto; }
+    .sessions { max-height: 40vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="timer-col">
+    <div class="date" id="date"></div>
+    <div class="clock" id="clock">00<span class="dots">:</span>00<span class="dots">:</span>00</div>
+    <div class="state" id="state">ready</div>
+    <button class="btn" id="btn">Start</button>
+  </div>
+  <div class="today-col">
+    <div class="total-card">
+      <div class="total-label">Worked today</div>
+      <div class="total" id="total">0h 00m 00s</div>
+    </div>
+    <div class="sessions" id="sessions"></div>
+    <button class="clear" id="clear">Clear today</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const KEY = "worktimer.v1";
+
+  const todayKey = (d = new Date()) =>
+    d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+  const load = () => {
+    try { return JSON.parse(localStorage.getItem(KEY)) || { days: {}, runningStart: null }; }
+    catch { return { days: {}, runningStart: null }; }
+  };
+  const save = (db) => localStorage.setItem(KEY, JSON.stringify(db));
+
+  let db = load();
+  // if the timer was left running across days, close it at load time on its start day
+  if (db.runningStart && todayKey(new Date(db.runningStart)) !== todayKey()) {
+    const k = todayKey(new Date(db.runningStart));
+    db.days[k] = db.days[k] || [];
+    db.days[k].push({ s: db.runningStart, e: db.runningStart });
+    db.runningStart = null;
+    save(db);
+  }
+
+  const isRunning = () => db.runningStart != null;
+  const sessions = () => (db.days[todayKey()] = db.days[todayKey()] || []);
+
+  const fmtClock = (ms) => {
+    const t = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    const p = (n) => String(n).padStart(2, "0");
+    return { h: p(h), m: p(m), s: p(s) };
+  };
+  const fmtDur = (ms) => {
+    const { h, m, s } = fmtClock(ms);
+    return `${h}h ${m}m ${s}s`;
+  };
+  const fmtTime = (epoch) => {
+    const d = new Date(epoch);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  };
+
+  let tick = null;
+  const render = () => {
+    const now = Date.now();
+    const cur = isRunning() ? now - db.runningStart : 0;
+    const { h, m, s } = fmtClock(cur);
+    const c = $("clock");
+    c.innerHTML = `${h}<span class="dots">:</span>${m}<span class="dots">:</span>${s}`;
+    c.classList.toggle("running", isRunning());
+    $("state").textContent = isRunning() ? "working" : "ready";
+    $("btn").textContent = isRunning() ? "Stop" : "Start";
+    $("btn").classList.toggle("stop", isRunning());
+
+    const done = sessions().reduce((a, x) => a + (x.e - x.s), 0);
+    $("total").textContent = fmtDur(done + cur);
+
+    $("date").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+
+    const list = $("sessions");
+    list.innerHTML = "";
+    if (!sessions().length && !isRunning()) {
+      list.innerHTML = `<div class="empty">No sessions yet today</div>`;
+    } else {
+      if (isRunning()) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<span class="range">${fmtTime(db.runningStart)} → now</span><span class="len" style="color:var(--green)">running</span>`;
+        list.appendChild(row);
+      }
+      [...sessions()].reverse().forEach((x, i) => {
+        const idx = sessions().length - 1 - i;
+        const row = document.createElement("div");
+        row.className = "row";
+        const label = x.s === x.e ? fmtTime(x.s) + " (open)" : fmtTime(x.s) + " – " + fmtTime(x.e);
+        row.innerHTML = `<span class="range">${label}</span><span class="len">${fmtDur(x.e - x.s)}</span><button class="del" data-i="${idx}" title="Delete">✕</button>`;
+        list.appendChild(row);
+      });
+    }
+  };
+
+  const startLoop = () => { if (!tick) tick = setInterval(render, 250); };
+
+  $("btn").addEventListener("click", () => {
+    if (isRunning()) {
+      sessions().push({ s: db.runningStart, e: Date.now() });
+      db.runningStart = null;
+    } else {
+      db.runningStart = Date.now();
+    }
+    save(db); render(); startLoop();
+  });
+
+  $("sessions").addEventListener("click", (e) => {
+    const b = e.target.closest(".del");
+    if (!b) return;
+    sessions().splice(+b.dataset.i, 1);
+    save(db); render();
+  });
+
+  $("clear").addEventListener("click", () => {
+    if (!confirm("Clear all of today's sessions?")) return;
+    delete db.days[todayKey()];
+    save(db); render();
+  });
+
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { db = load(); render(); } });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  render(); startLoop();
+})();
+</script>
+</body>
+</html>
