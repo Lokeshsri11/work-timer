@@ -16,7 +16,6 @@
   :root {
     --bg: #07090f;
     --panel: rgba(255,255,255,.045);
-    --panel-2: rgba(255,255,255,.028);
     --line: rgba(255,255,255,.09);
     --text: #eef2f7;
     --dim: #7e8798;
@@ -84,6 +83,7 @@
     filter: drop-shadow(0 0 10px rgba(52,211,153,.55));
     transition: stroke-dashoffset .6s cubic-bezier(.3,.7,.3,1);
   }
+  .complete .ring-prog { stroke: url(#goldGrad); filter: drop-shadow(0 0 14px rgba(251,191,36,.6)); }
   .ring-inner {
     width: 100%; height: 100%;
     display: flex; flex-direction: column;
@@ -100,12 +100,13 @@
   }
   .running .clock { color: var(--green); text-shadow: 0 0 34px rgba(52,211,153,.35); }
   .paused .clock { color: var(--amber); text-shadow: 0 0 34px rgba(251,191,36,.3); }
+  .complete .clock { color: #fde68a; text-shadow: 0 0 34px rgba(251,191,36,.4); }
   .dots { color: var(--dim); transition: color .25s; }
   .running .dots { color: rgba(52,211,153,.8); }
-  .paused .dots { color: rgba(251,191,36,.8); }
+  .paused .dots, .complete .dots { color: rgba(251,191,36,.8); }
   .state { color: var(--dim); font-size: clamp(10px, 1.5vh, 13px); letter-spacing: .26em; text-transform: uppercase; min-height: 1.3em; }
   .running .state { color: var(--green); }
-  .paused .state { color: var(--amber); }
+  .paused .state, .complete .state { color: var(--amber); }
 
   .btn-row { display: flex; align-items: center; gap: 12px; }
   .btn {
@@ -137,44 +138,51 @@
 
   /* ================= today panel ================= */
   .today-col {
-    flex: 0 1 400px;
-    height: min(90%, 620px);
+    flex: 0 1 410px;
+    height: min(90%, 640px);
     display: flex; flex-direction: column;
     gap: clamp(8px, 1.6vh, 14px);
     min-width: 0;
   }
   .card {
-    background: var(--panel);
-    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.028));
+    border: 1px solid rgba(255,255,255,.11);
     border-radius: var(--r-lg);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 18px 44px rgba(0,0,0,.35);
   }
   .total-card { padding: clamp(14px, 2.4vh, 22px) clamp(16px, 2vw, 24px) clamp(10px, 1.6vh, 14px); }
   .total-label { color: var(--dim); font-size: clamp(9px, 1.4vh, 12px); letter-spacing: .24em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
-  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); opacity: 0; transition: opacity .3s; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); opacity: 0; transition: opacity .3s, background .3s; }
   .running .live-dot { opacity: 1; }
-  .paused .live-dot { opacity: 1; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .paused .live-dot, .complete .live-dot { opacity: 1; background: var(--amber); box-shadow: 0 0 8px var(--amber); }
   .total-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: .25em; }
   .total {
     font-family: var(--mono); font-weight: 700;
     font-size: clamp(24px, 5.4vh, 40px);
     font-variant-numeric: tabular-nums;
+    background: linear-gradient(100deg, #f6fafc 10%, #9ff5d4 60%, #a5b4fc 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
   .pct { color: var(--dim); font-size: clamp(11px, 1.7vh, 14px); font-variant-numeric: tabular-nums; }
-  .goal-row {
-    display: flex; align-items: center; justify-content: center; gap: 16px;
-    padding-top: 8px;
-    color: var(--dim); font-size: clamp(9px, 1.4vh, 11px); letter-spacing: .1em;
-  }
-  .goal-row button {
-    appearance: none; border: 0; background: transparent; color: var(--dim);
-    width: 24px; height: 24px; border-radius: 9px; font-size: 16px; line-height: 1;
-    cursor: pointer; display: grid; place-items: center;
-  }
-  .goal-row button:active { color: var(--text); transform: scale(.88); }
-  .goal-row .goal-val { font-family: var(--mono); color: var(--dim); font-size: clamp(10px, 1.5vh, 12px); min-width: 64px; text-align: center; }
+  .sub { color: var(--dim); font-size: clamp(10px, 1.5vh, 12.5px); margin-top: .35em; letter-spacing: .04em; }
+  .sub b { color: var(--text); font-weight: 600; }
   .divider { height: 1px; background: var(--line); margin: clamp(8px, 1.6vh, 14px) 0 clamp(6px, 1.2vh, 10px); }
+
+  /* shift chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips .none { color: var(--dim); font-size: clamp(10px, 1.5vh, 12px); padding: 2px 0; }
+  .chip {
+    font-family: var(--mono); font-size: clamp(10px, 1.5vh, 12px);
+    padding: 4px 10px; border-radius: 999px;
+    color: var(--indigo);
+    background: rgba(129,140,248,.10);
+    border: 1px solid rgba(129,140,248,.22);
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.done { color: #6ee7b7; background: rgba(52,211,153,.10); border-color: rgba(52,211,153,.3); }
 
   .spark {
     display: flex; align-items: flex-end; justify-content: space-between;
@@ -192,6 +200,19 @@
   .bar .d { color: var(--dim); font-size: 8.5px; letter-spacing: .05em; text-transform: uppercase; }
   .bar.today .d { color: var(--green); }
 
+  .goal-row {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    padding-top: 8px;
+    color: var(--dim); font-size: clamp(9px, 1.4vh, 11px); letter-spacing: .1em;
+  }
+  .goal-row button {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    width: 24px; height: 24px; border-radius: 9px; font-size: 16px; line-height: 1;
+    cursor: pointer; display: grid; place-items: center;
+  }
+  .goal-row button:active { color: var(--text); transform: scale(.88); }
+  .goal-row .goal-val { font-family: var(--mono); color: var(--dim); font-size: clamp(10px, 1.5vh, 12px); min-width: 72px; text-align: center; }
+
   .sessions {
     flex: 1; overflow-y: auto;
     display: flex; flex-direction: column; gap: 8px;
@@ -200,7 +221,8 @@
   .sessions::-webkit-scrollbar { display: none; }
   .row {
     display: flex; align-items: center; gap: 12px;
-    background: var(--panel); border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.025));
+    border: 1px solid rgba(255,255,255,.10);
     border-radius: var(--r-md);
     padding: clamp(9px, 1.5vh, 13px) clamp(13px, 1.7vw, 17px);
     font-family: var(--mono); font-size: clamp(12px, 1.9vh, 15px);
@@ -208,13 +230,12 @@
     animation: rise .3s ease both;
   }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-  .row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--indigo); box-shadow: 0 0 6px rgba(129,140,248,.7); flex-shrink: 0; }
-  .row .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
-  .row .dot.paused { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .row .num {
+    color: var(--dim); font-size: .85em; width: 1.6em; text-align: right; flex-shrink: 0;
+  }
   .row .range { color: var(--dim); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .len { font-weight: 700; }
-  .row .len.live { color: var(--green); }
-  .row .len.paused { color: var(--amber); }
+  .row .len.done { color: #6ee7b7; }
   .row .del {
     appearance: none; border: 0; background: transparent; color: var(--dim);
     font-size: 14px; cursor: pointer; padding: 5px 7px; border-radius: 8px; line-height: 1;
@@ -251,6 +272,10 @@
             <stop offset=".55" stop-color="#34d399"/>
             <stop offset="1" stop-color="#818cf8"/>
           </linearGradient>
+          <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fde68a"/>
+            <stop offset="1" stop-color="#fbbf24"/>
+          </linearGradient>
         </defs>
         <circle class="ring-track" cx="110" cy="110" r="96"/>
         <circle class="ring-prog" id="ringProg" cx="110" cy="110" r="96"/>
@@ -274,17 +299,20 @@
         <div class="total" id="total">0h 00m 00s</div>
         <div class="pct" id="pct">0%</div>
       </div>
+      <div class="sub" id="shiftsSub">no shifts yet</div>
+      <div class="divider"></div>
+      <div class="chips" id="chips"></div>
       <div class="divider"></div>
       <div class="spark" id="spark"></div>
       <div class="goal-row">
-        <button id="goalMinus" aria-label="Decrease goal">−</button>
-        <span class="goal-val" id="goalVal">goal 8h</span>
-        <button id="goalPlus" aria-label="Increase goal">+</button>
+        <button id="goalMinus" aria-label="Decrease shift goal">−</button>
+        <span class="goal-val" id="goalVal">shift 1h</span>
+        <button id="goalPlus" aria-label="Increase shift goal">+</button>
       </div>
     </div>
 
     <div class="sessions" id="sessions"></div>
-    <div class="foot"><button class="clear" id="clear">Clear today</button><span class="ver" id="ver">v4</span></div>
+    <div class="foot"><button class="clear" id="clear">Clear today</button><span class="ver" id="ver">v5</span></div>
   </div>
 </div>
 
@@ -301,22 +329,16 @@
   const load = () => {
     try {
       const db = JSON.parse(localStorage.getItem(KEY)) || {};
-      return { days: db.days || {}, goal: db.goal || 480, current: db.current || null };
-    } catch { return { days: {}, goal: 480, current: null }; }
+      return { days: db.days || {}, goal: db.goal || 60, current: db.current || null };
+    } catch { return { days: {}, goal: 60, current: null }; }
   };
   const save = (db) => localStorage.setItem(KEY, JSON.stringify(db));
 
   let db = load();
-  // migrate from the very first storage format, if present
   if (!db.current && db.runningStart) {
     db.current = { start: db.runningStart, base: 0, runningStart: db.runningStart };
   }
-  // if a session was open across midnight, close it on its start day
   if (db.current && todayKey(new Date(db.current.start)) !== todayKey()) {
-    const k = todayKey(new Date(db.current.start));
-    db.days[k] = db.days[k] || [];
-    const work = (db.current.base || 0) + (db.current.runningStart ? db.current.runningStart - db.current.start - db.current.base : 0);
-    db.days[k].push({ s: db.current.start, e: db.current.start, work: Math.max(0, db.current.base) });
     db.current = null;
     save(db);
   }
@@ -327,6 +349,7 @@
   const sessions  = () => (db.days[todayKey()] = db.days[todayKey()] || []);
   const doneSessions = () => sessions().reduce((a, x) => a + (x.work != null ? x.work : (x.e - x.s)), 0);
   const curMs = () => (db.current ? (db.current.base + (db.current.runningStart ? Date.now() - db.current.runningStart : 0)) : 0);
+  const shiftDone = (x) => (x.work != null ? x.work : (x.e - x.s)) >= db.goal * 60000;
 
   const fmtClock = (ms) => {
     const t = Math.max(0, Math.floor(ms / 1000));
@@ -335,16 +358,43 @@
     return { h: p(h), m: p(m), s: p(s) };
   };
   const fmtDur = (ms) => { const { h, m, s } = fmtClock(ms); return `${h}h ${m}m ${s}s`; };
+  const fmtChip = (ms) => {
+    const m = Math.round(ms / 60000);
+    if (m <= 0) return "<1m";
+    return m >= 60 ? (m % 60 === 0 ? (m / 60) + "h" : (m / 60).toFixed(1) + "h") : m + "m";
+  };
   const fmtGoal = (min) => (min % 60 === 0 ? min / 60 + "h" : Math.floor(min / 60) + "h " + (min % 60) + "m");
   const fmtTime = (epoch) => {
     const d = new Date(epoch);
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   };
 
-  /* ---------- static-ish DOM: session list & spark structure ---------- */
+  /* ---------- structural DOM: chips, spark, sessions (rebuilt only on change) ---------- */
   const barFills = [];
   const renderList = () => {
-    // 7-day spark bars
+    // shift chips
+    const chips = $("chips");
+    chips.innerHTML = "";
+    const list0 = sessions();
+    if (!list0.length && !isActive()) {
+      chips.innerHTML = `<span class="none">no shifts yet — hit start</span>`;
+    } else {
+      list0.forEach((x, i) => {
+        const ms = x.work != null ? x.work : (x.e - x.s);
+        const c = document.createElement("span");
+        c.className = "chip" + (ms >= db.goal * 60000 ? " done" : "");
+        c.textContent = `#${i + 1} · ${fmtChip(ms)}${ms >= db.goal * 60000 ? " ✓" : ""}`;
+        chips.appendChild(c);
+      });
+      if (isActive()) {
+        const c = document.createElement("span");
+        c.className = "chip" + (isRunning() ? "" : "");
+        c.textContent = `#${list0.length + 1} · live`;
+        chips.appendChild(c);
+      }
+    }
+
+    // 7-day spark
     const spark = $("spark");
     spark.innerHTML = "";
     barFills.length = 0;
@@ -382,46 +432,54 @@
       if (isActive()) {
         const row = document.createElement("div");
         row.className = "row";
-        const cls = isRunning() ? "live" : "paused";
-        const tag = isRunning() ? "running" : "paused";
-        row.innerHTML = `<span class="dot ${cls}"></span><span class="range">${fmtTime(db.current.start)} → now</span><span class="len ${cls}">${tag}</span>`;
+        row.innerHTML = `<span class="num">#${sessions().length + 1}</span><span class="range">${fmtTime(db.current.start)} → now</span><span class="len">live</span>`;
         list.appendChild(row);
       }
       [...sessions()].reverse().forEach((x, i) => {
         const idx = sessions().length - 1 - i;
+        const ms = x.work != null ? x.work : (x.e - x.s);
         const row = document.createElement("div");
         row.className = "row";
         const label = x.s === x.e ? fmtTime(x.s) + " (open)" : fmtTime(x.s) + " – " + fmtTime(x.e);
-        row.innerHTML = `<span class="dot"></span><span class="range">${label}</span><span class="len">${fmtDur(x.work != null ? x.work : (x.e - x.s))}</span><button class="del" data-i="${idx}" title="Delete">✕</button>`;
+        row.innerHTML = `<span class="num">#${idx + 1}</span><span class="range">${label}</span><span class="len ${ms >= db.goal * 60000 ? "done" : ""}">${fmtDur(ms)}</span><button class="del" data-i="${idx}" title="Delete">✕</button>`;
         list.appendChild(row);
       });
     }
   };
 
-  /* ---------- light per-tick updates: only text/heights change ---------- */
+  /* ---------- light per-tick updates ---------- */
   const renderTick = () => {
-    const now = Date.now();
     const cur = curMs();
     const { h, m, s } = fmtClock(cur);
     $("ch").textContent = h; $("cm").textContent = m; $("cs").textContent = s;
-    $("state").textContent = isRunning() ? "working" : isPaused() ? "paused" : "ready";
-    const app = $("app");
-    app.classList.toggle("running", isRunning());
-    app.classList.toggle("paused", isPaused());
 
+    const running = isRunning();
+    const complete = running && cur >= db.goal * 60000;
+    const app = $("app");
+    app.classList.toggle("running", running);
+    app.classList.toggle("paused", isPaused());
+    app.classList.toggle("complete", complete);
+    $("state").textContent = complete ? "shift complete" : running ? "working" : isPaused() ? "paused" : "ready";
     const btn = $("btn");
-    btn.textContent = isRunning() ? "Pause" : isPaused() ? "Resume" : "Start";
-    btn.classList.toggle("pause", isRunning());
+    btn.textContent = running ? "Pause" : isPaused() ? "Resume" : "Start";
+    btn.classList.toggle("pause", running);
     $("stopBtn").hidden = !isActive();
 
     const done = doneSessions() + cur;
     $("total").textContent = fmtDur(done);
     const goalMs = db.goal * 60000;
-    $("pct").textContent = Math.min(100, Math.round((done / goalMs) * 100)) + "%";
-    $("goalVal").textContent = "goal " + fmtGoal(db.goal);
+    $("pct").textContent = Math.min(100, Math.round((cur / goalMs) * 100)) + "%";
+    $("goalVal").textContent = "shift " + fmtGoal(db.goal);
+
+    const n = sessions().length;
+    const onGoal = sessions().filter(shiftDone).length;
+    $("shiftsSub").innerHTML = n === 0
+      ? "no shifts yet"
+      : `<b>${n}</b> shift${n > 1 ? "s" : ""}${onGoal ? ` · <b>${onGoal}</b> on goal` : ""}`;
+
     const prog = $("ringProg");
     prog.style.strokeDasharray = C;
-    prog.style.strokeDashoffset = C * (1 - Math.min(1, done / goalMs));
+    prog.style.strokeDashoffset = C * (1 - Math.min(1, cur / goalMs));
 
     const dayMs = doneSessions() + cur;
     for (const b of barFills) {
@@ -463,11 +521,11 @@
     save(db); renderAll();
   });
 
-  $("goalPlus").addEventListener("click", () => { db.goal = Math.min(16 * 60, db.goal + 30); save(db); renderTick(); });
-  $("goalMinus").addEventListener("click", () => { db.goal = Math.max(30, db.goal - 30); save(db); renderTick(); });
+  $("goalPlus").addEventListener("click", () => { db.goal = Math.min(16 * 60, db.goal + 30); save(db); renderList(); renderTick(); });
+  $("goalMinus").addEventListener("click", () => { db.goal = Math.max(30, db.goal - 30); save(db); renderList(); renderTick(); });
 
   $("clear").addEventListener("click", () => {
-    if (!confirm("Clear all of today's sessions?")) return;
+    if (!confirm("Clear all of today's shifts?")) return;
     delete db.days[todayKey()];
     save(db); renderAll();
   });
