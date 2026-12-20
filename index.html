@@ -7,21 +7,25 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Work Timer">
-<meta name="theme-color" content="#08090c">
+<meta name="theme-color" content="#07090f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <title>Work Timer</title>
 <style>
   :root {
-    --bg: #08090c;
-    --panel: rgba(255,255,255,.04);
-    --line: rgba(255,255,255,.08);
-    --text: #f4f6f8;
-    --dim: #8b93a1;
+    --bg: #07090f;
+    --panel: rgba(255,255,255,.045);
+    --panel-2: rgba(255,255,255,.028);
+    --line: rgba(255,255,255,.09);
+    --text: #eef2f7;
+    --dim: #7e8798;
     --green: #34d399;
+    --green-2: #10b981;
     --red: #fb7185;
+    --indigo: #818cf8;
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    --r-lg: 26px; --r-md: 16px;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -30,161 +34,252 @@
     color: var(--text);
     font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
     overscroll-behavior: none;
-    user-select: none;
-    -webkit-user-select: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    user-select: none; -webkit-user-select: none;
+    display: flex; align-items: center; justify-content: center;
     overflow: hidden;
-    background-image: radial-gradient(1200px 600px at 20% -10%, rgba(52,211,153,.07), transparent 60%),
-                      radial-gradient(900px 500px at 90% 110%, rgba(99,102,241,.08), transparent 60%);
   }
+  /* aurora background */
+  .aura { position: fixed; inset: 0; z-index: 0; filter: blur(70px); opacity: .5; pointer-events: none; }
+  .aura::before, .aura::after {
+    content: ""; position: absolute; border-radius: 50%;
+  }
+  .aura::before {
+    width: 60vmax; height: 60vmax; left: -18vmax; top: -28vmax;
+    background: radial-gradient(circle at 40% 40%, rgba(16,185,129,.32), transparent 62%);
+    animation: drift1 26s ease-in-out infinite alternate;
+  }
+  .aura::after {
+    width: 55vmax; height: 55vmax; right: -20vmax; bottom: -30vmax;
+    background: radial-gradient(circle at 60% 60%, rgba(99,102,241,.30), transparent 62%);
+    animation: drift2 32s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { to { transform: translate(9vmax, 7vmax) scale(1.12); } }
+  @keyframes drift2 { to { transform: translate(-8vmax, -6vmax) scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) { .aura::before, .aura::after { animation: none; } }
+
   .app {
-    width: 100%;
-    height: 100%;
-    max-width: 1060px;
-    display: flex;
-    gap: clamp(12px, 4vw, 40px);
-    align-items: center;
-    justify-content: center;
+    position: relative; z-index: 1;
+    width: 100%; height: 100%;
+    max-width: 1080px;
+    display: flex; gap: clamp(14px, 4vw, 44px);
+    align-items: center; justify-content: center;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
-  /* ---- left: timer ---- */
+
+  /* ================= timer + ring ================= */
   .timer-col {
-    flex: 1 1 55%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: clamp(14px, 3vh, 26px);
+    flex: 0 0 auto;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: clamp(10px, 2.2vh, 22px);
     min-width: 0;
   }
-  .date { color: var(--dim); font-size: clamp(11px, 1.6vh, 14px); letter-spacing: .18em; text-transform: uppercase; }
+  .ring-wrap {
+    position: relative;
+    width: min(66vh, 46vw, 430px);
+    aspect-ratio: 1;
+    display: grid; place-items: center;
+  }
+  .ring-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 7; }
+  .ring-prog {
+    fill: none; stroke: url(#ringGrad); stroke-width: 7; stroke-linecap: round;
+    filter: drop-shadow(0 0 10px rgba(52,211,153,.55));
+    transition: stroke-dashoffset .6s cubic-bezier(.3,.7,.3,1);
+  }
+  .ring-pulse {
+    fill: none; stroke: rgba(52,211,153,.25); stroke-width: 7; stroke-linecap: round;
+    opacity: 0;
+  }
+  .running .ring-pulse { opacity: 1; animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 0; } 50% { opacity: .55; } }
+  .ring-inner {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: .4vh;
+  }
+  .date { color: var(--dim); font-size: clamp(10px, 1.5vh, 13px); letter-spacing: .2em; text-transform: uppercase; }
   .clock {
-    font-family: var(--mono);
-    font-weight: 600;
-    font-size: clamp(56px, 17vh, 130px);
-    line-height: 1;
-    letter-spacing: .02em;
-    font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 40px rgba(52,211,153,.12);
-    transition: color .2s;
+    font-family: var(--mono); font-weight: 700;
+    font-size: clamp(40px, 10.5vh, 84px);
+    line-height: 1; font-variant-numeric: tabular-nums;
+    letter-spacing: .01em;
+    transition: color .25s, text-shadow .25s;
   }
-  .clock.running { color: var(--green); }
-  .clock.running .dots { animation: blink 1s steps(1) infinite; }
-  .dots { color: var(--dim); transition: color .2s; }
-  .clock.running .dots { color: var(--green); }
-  @keyframes blink { 50% { opacity: .25; } }
-  .state { color: var(--dim); font-size: clamp(11px, 1.7vh, 14px); letter-spacing: .22em; text-transform: uppercase; min-height: 1.2em; }
+  .running .clock { color: var(--green); text-shadow: 0 0 34px rgba(52,211,153,.35); }
+  .dots { color: var(--dim); transition: color .25s; }
+  .running .dots { color: rgba(52,211,153,.8); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .state { color: var(--dim); font-size: clamp(10px, 1.5vh, 13px); letter-spacing: .26em; text-transform: uppercase; min-height: 1.3em; }
+  .running .state { color: var(--green); }
+
   .btn {
-    appearance: none;
-    border: 0;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 700;
-    font-size: clamp(15px, 2.2vh, 18px);
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: #04110b;
-    background: var(--green);
-    padding: clamp(12px, 2.2vh, 18px) clamp(44px, 9vw, 88px);
+    appearance: none; border: 0; cursor: pointer; font: inherit;
+    font-weight: 800; font-size: clamp(14px, 2vh, 17px);
+    letter-spacing: .14em; text-transform: uppercase;
+    color: #03130c;
+    background: linear-gradient(160deg, #6ee7b7, #10b981 55%, #059669);
+    padding: clamp(13px, 2.1vh, 18px) clamp(48px, 10vw, 96px);
     border-radius: 999px;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 10px 30px rgba(52,211,153,.25);
-    transition: transform .12s ease, box-shadow .2s, background .2s, color .2s;
+    box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 14px 34px rgba(16,185,129,.30), 0 0 0 1px rgba(255,255,255,.06);
+    transition: transform .14s ease, box-shadow .25s, background .25s;
   }
-  .btn:active { transform: scale(.96); }
+  .btn:active { transform: scale(.95); }
   .btn.stop {
     color: #2a0709;
-    background: var(--red);
-    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 10px 30px rgba(251,113,133,.22);
+    background: linear-gradient(160deg, #fda4af, #fb7185 55%, #f43f5e);
+    box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 14px 34px rgba(244,63,94,.28), 0 0 0 1px rgba(255,255,255,.06);
   }
-  /* ---- right: today ---- */
+
+  /* ================= today panel ================= */
   .today-col {
-    flex: 1 1 45%;
-    max-width: 460px;
-    height: min(92%, 640px);
-    display: flex;
-    flex-direction: column;
-    gap: clamp(8px, 1.8vh, 16px);
+    flex: 0 1 400px;
+    height: min(90%, 620px);
+    display: flex; flex-direction: column;
+    gap: clamp(8px, 1.6vh, 14px);
     min-width: 0;
   }
-  .total-card {
+  .card {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 22px;
-    padding: clamp(14px, 2.6vh, 24px) clamp(16px, 2.4vw, 26px);
-    text-align: center;
+    border-radius: var(--r-lg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
   }
-  .total-label { color: var(--dim); font-size: clamp(10px, 1.5vh, 13px); letter-spacing: .22em; text-transform: uppercase; }
+  .total-card { padding: clamp(14px, 2.4vh, 22px) clamp(16px, 2vw, 24px) clamp(10px, 1.6vh, 14px); }
+  .total-label { color: var(--dim); font-size: clamp(9px, 1.4vh, 12px); letter-spacing: .24em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); opacity: 0; }
+  .running .live-dot { opacity: 1; animation: blink 1.2s ease infinite; }
+  .total-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: .25em; }
   .total {
-    font-family: var(--mono);
-    font-weight: 600;
-    font-size: clamp(26px, 6.5vh, 46px);
+    font-family: var(--mono); font-weight: 700;
+    font-size: clamp(24px, 5.4vh, 40px);
     font-variant-numeric: tabular-nums;
-    margin-top: .3em;
   }
+  .pct { color: var(--dim); font-size: clamp(11px, 1.7vh, 14px); font-variant-numeric: tabular-nums; }
+  .goal-row {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    padding-top: 8px;
+    color: var(--dim); font-size: clamp(9px, 1.4vh, 11px); letter-spacing: .1em;
+  }
+  .goal-row button {
+    appearance: none; border: 0; background: transparent; color: var(--dim);
+    width: 24px; height: 24px; border-radius: 9px; font-size: 16px; line-height: 1;
+    cursor: pointer; display: grid; place-items: center;
+  }
+  .goal-row button:active { color: var(--text); transform: scale(.88); }
+  .goal-row .goal-val { font-family: var(--mono); color: var(--dim); font-size: clamp(10px, 1.5vh, 12px); min-width: 64px; text-align: center; }
+  .divider { height: 1px; background: var(--line); margin: clamp(8px, 1.6vh, 14px) 0 clamp(6px, 1.2vh, 10px); }
+
+  /* sparkline (lives inside the total card) */
+  .spark {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 6px; height: clamp(30px, 5.2vh, 44px);
+  }
+  .bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+  .bar .fill {
+    width: 70%; max-width: 16px;
+    border-radius: 6px 6px 3px 3px;
+    background: linear-gradient(180deg, rgba(129,140,248,.55), rgba(129,140,248,.14));
+    min-height: 3px;
+    align-self: center; margin-top: auto;
+    transition: height .5s ease;
+  }
+  .bar.today .fill { background: linear-gradient(180deg, #6ee7b7, rgba(52,211,153,.4)); box-shadow: 0 0 12px rgba(52,211,153,.4); }
+  .bar .d { color: var(--dim); font-size: 8.5px; letter-spacing: .05em; text-transform: uppercase; }
+  .bar.today .d { color: var(--green); }
+
+  /* sessions */
   .sessions {
-    flex: 1;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 2px;
-    scrollbar-width: none;
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 2px; scrollbar-width: none;
   }
   .sessions::-webkit-scrollbar { display: none; }
   .row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: clamp(8px, 1.4vh, 12px) clamp(12px, 1.6vw, 16px);
-    font-family: var(--mono);
-    font-size: clamp(12px, 1.9vh, 15px);
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: clamp(9px, 1.5vh, 13px) clamp(13px, 1.7vw, 17px);
+    font-family: var(--mono); font-size: clamp(12px, 1.9vh, 15px);
     font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
+    animation: rise .3s ease both;
   }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--indigo); box-shadow: 0 0 6px rgba(129,140,248,.7); flex-shrink: 0; }
+  .row .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 1.2s ease infinite; }
   .row .range { color: var(--dim); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row .len { font-weight: 600; }
+  .row .len { font-weight: 700; }
+  .row .len.live { color: var(--green); }
   .row .del {
     appearance: none; border: 0; background: transparent; color: var(--dim);
-    font-size: 15px; cursor: pointer; padding: 4px 6px; border-radius: 8px; line-height: 1;
+    font-size: 14px; cursor: pointer; padding: 5px 7px; border-radius: 8px; line-height: 1;
   }
   .row .del:active { color: var(--red); }
-  .empty { color: var(--dim); text-align: center; font-size: clamp(11px, 1.7vh, 14px); padding: 18px 0; }
+  .empty { color: var(--dim); text-align: center; font-size: clamp(11px, 1.6vh, 14px); padding: 16px 0; }
+  .foot { display: flex; justify-content: center; }
   .clear {
     appearance: none; border: 0; background: transparent; cursor: pointer;
-    color: var(--dim); font: inherit; font-size: clamp(10px, 1.6vh, 12px);
-    letter-spacing: .18em; text-transform: uppercase; padding: 6px; border-radius: 10px;
+    color: var(--dim); font: inherit; font-size: clamp(9px, 1.4vh, 11px);
+    letter-spacing: .2em; text-transform: uppercase; padding: 6px 10px; border-radius: 10px;
   }
   .clear:active { color: var(--red); }
+
   /* portrait / narrow: stack */
-  @media (orientation: portrait), (max-width: 620px) {
-    .app { flex-direction: column; gap: clamp(10px, 2.5vh, 22px); padding-top: env(safe-area-inset-top); }
-    .timer-col { flex: 0 0 auto; }
-    .clock { font-size: clamp(52px, 12vh, 96px); }
-    .today-col { width: 100%; max-width: 420px; flex: 1 1 auto; height: auto; }
-    .sessions { max-height: 40vh; }
+  @media (orientation: portrait), (max-width: 640px) {
+    .app { flex-direction: column; gap: clamp(10px, 2.4vh, 20px); }
+    .ring-wrap { width: min(52vh, 78vw, 360px); }
+    .clock { font-size: clamp(34px, 7.5vh, 64px); }
+    .today-col { width: 100%; max-width: 430px; flex: 1 1 auto; height: auto; }
+    .sessions { max-height: 34vh; }
   }
 </style>
 </head>
 <body>
-<div class="app">
+<div class="aura"></div>
+<div class="app" id="app">
   <div class="timer-col">
-    <div class="date" id="date"></div>
-    <div class="clock" id="clock">00<span class="dots">:</span>00<span class="dots">:</span>00</div>
-    <div class="state" id="state">ready</div>
+    <div class="ring-wrap" id="ringwrap">
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6ee7b7"/>
+            <stop offset=".55" stop-color="#34d399"/>
+            <stop offset="1" stop-color="#818cf8"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-track" cx="110" cy="110" r="96"/>
+        <circle class="ring-prog" id="ringProg" cx="110" cy="110" r="96"/>
+        <circle class="ring-pulse" id="ringPulse" cx="110" cy="110" r="96"/>
+      </svg>
+      <div class="ring-inner">
+        <div class="date" id="date"></div>
+        <div class="clock" id="clock">00<span class="dots">:</span>00<span class="dots">:</span>00</div>
+        <div class="state" id="state">ready</div>
+      </div>
+    </div>
     <button class="btn" id="btn">Start</button>
   </div>
+
   <div class="today-col">
-    <div class="total-card">
-      <div class="total-label">Worked today</div>
-      <div class="total" id="total">0h 00m 00s</div>
+    <div class="card total-card">
+      <div class="total-label"><span class="live-dot"></span> Worked today</div>
+      <div class="total-row">
+        <div class="total" id="total">0h 00m 00s</div>
+        <div class="pct" id="pct">0%</div>
+      </div>
+      <div class="divider"></div>
+      <div class="spark" id="spark"></div>
+      <div class="goal-row">
+        <button id="goalMinus" aria-label="Decrease goal">−</button>
+        <span class="goal-val" id="goalVal">goal 8h</span>
+        <button id="goalPlus" aria-label="Increase goal">+</button>
+      </div>
     </div>
+
     <div class="sessions" id="sessions"></div>
-    <button class="clear" id="clear">Clear today</button>
+    <div class="foot"><button class="clear" id="clear">Clear today</button></div>
   </div>
 </div>
 
@@ -193,18 +288,20 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const KEY = "worktimer.v1";
+  const C = 2 * Math.PI * 96; // ring circumference
 
   const todayKey = (d = new Date()) =>
     d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 
   const load = () => {
-    try { return JSON.parse(localStorage.getItem(KEY)) || { days: {}, runningStart: null }; }
-    catch { return { days: {}, runningStart: null }; }
+    try {
+      const db = JSON.parse(localStorage.getItem(KEY)) || {};
+      return { days: db.days || {}, runningStart: db.runningStart || null, goal: db.goal || 480 };
+    } catch { return { days: {}, runningStart: null, goal: 480 }; }
   };
   const save = (db) => localStorage.setItem(KEY, JSON.stringify(db));
 
   let db = load();
-  // if the timer was left running across days, close it at load time on its start day
   if (db.runningStart && todayKey(new Date(db.runningStart)) !== todayKey()) {
     const k = todayKey(new Date(db.runningStart));
     db.days[k] = db.days[k] || [];
@@ -215,6 +312,7 @@
 
   const isRunning = () => db.runningStart != null;
   const sessions = () => (db.days[todayKey()] = db.days[todayKey()] || []);
+  const doneMs = () => sessions().reduce((a, x) => a + (x.e - x.s), 0);
 
   const fmtClock = (ms) => {
     const t = Math.max(0, Math.floor(ms / 1000));
@@ -222,10 +320,12 @@
     const p = (n) => String(n).padStart(2, "0");
     return { h: p(h), m: p(m), s: p(s) };
   };
-  const fmtDur = (ms) => {
-    const { h, m, s } = fmtClock(ms);
-    return `${h}h ${m}m ${s}s`;
+  const fmtDur = (ms) => { const { h, m, s } = fmtClock(ms); return `${h}h ${m}m ${s}s`; };
+  const fmtShort = (ms) => {
+    const m = Math.round(ms / 60000);
+    return m >= 60 ? (m / 60 >= 10 ? Math.round(m / 60) + "h" : (m / 60).toFixed(1) + "h") : m + "m";
   };
+  const fmtGoal = (min) => (min % 60 === 0 ? min / 60 + "h" : Math.floor(min / 60) + "h " + (min % 60) + "m");
   const fmtTime = (epoch) => {
     const d = new Date(epoch);
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
@@ -236,18 +336,51 @@
     const now = Date.now();
     const cur = isRunning() ? now - db.runningStart : 0;
     const { h, m, s } = fmtClock(cur);
-    const c = $("clock");
-    c.innerHTML = `${h}<span class="dots">:</span>${m}<span class="dots">:</span>${s}`;
-    c.classList.toggle("running", isRunning());
+    $("clock").innerHTML = `${h}<span class="dots">:</span>${m}<span class="dots">:</span>${s}`;
     $("state").textContent = isRunning() ? "working" : "ready";
     $("btn").textContent = isRunning() ? "Stop" : "Start";
     $("btn").classList.toggle("stop", isRunning());
-
-    const done = sessions().reduce((a, x) => a + (x.e - x.s), 0);
-    $("total").textContent = fmtDur(done + cur);
-
+    $("app").classList.toggle("running", isRunning());
     $("date").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
 
+    const done = doneMs() + cur;
+    $("total").textContent = fmtDur(done);
+    const goalMs = db.goal * 60000;
+    const pct = Math.min(100, Math.round((done / goalMs) * 100));
+    $("pct").textContent = pct + "%";
+    $("goalVal").textContent = "goal " + fmtGoal(db.goal);
+    $("ringProg").style.strokeDasharray = C;
+    $("ringProg").style.strokeDashoffset = C * (1 - Math.min(1, done / goalMs));
+    $("ringPulse").style.strokeDasharray = C;
+    $("ringPulse").style.strokeDashoffset = C * (1 - Math.min(1, done / goalMs));
+
+    // 7-day sparkline
+    const spark = $("spark");
+    spark.innerHTML = "";
+    let max = 0;
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const k = todayKey(d);
+      const ms = (db.days[k] || []).reduce((a, x) => a + (x.e - x.s), 0) + (i === 0 ? cur : 0);
+      days.push({ d, ms, today: i === 0 });
+      if (ms > max) max = ms;
+    }
+    days.forEach(({ d, ms, today }) => {
+      const bar = document.createElement("div");
+      bar.className = "bar" + (today ? " today" : "");
+      const fill = document.createElement("div");
+      fill.className = "fill";
+      fill.style.height = max ? Math.max(6, (ms / max) * 100) + "%" : "6px";
+      const lab = document.createElement("span");
+      lab.className = "d";
+      lab.textContent = d.toLocaleDateString(undefined, { weekday: "narrow" });
+      bar.appendChild(fill); bar.appendChild(lab);
+      bar.title = fmtDur(ms);
+      spark.appendChild(bar);
+    });
+
+    // sessions
     const list = $("sessions");
     list.innerHTML = "";
     if (!sessions().length && !isRunning()) {
@@ -256,7 +389,7 @@
       if (isRunning()) {
         const row = document.createElement("div");
         row.className = "row";
-        row.innerHTML = `<span class="range">${fmtTime(db.runningStart)} → now</span><span class="len" style="color:var(--green)">running</span>`;
+        row.innerHTML = `<span class="dot live"></span><span class="range">${fmtTime(db.runningStart)} → now</span><span class="len live">running</span>`;
         list.appendChild(row);
       }
       [...sessions()].reverse().forEach((x, i) => {
@@ -264,7 +397,7 @@
         const row = document.createElement("div");
         row.className = "row";
         const label = x.s === x.e ? fmtTime(x.s) + " (open)" : fmtTime(x.s) + " – " + fmtTime(x.e);
-        row.innerHTML = `<span class="range">${label}</span><span class="len">${fmtDur(x.e - x.s)}</span><button class="del" data-i="${idx}" title="Delete">✕</button>`;
+        row.innerHTML = `<span class="dot"></span><span class="range">${label}</span><span class="len">${fmtDur(x.e - x.s)}</span><button class="del" data-i="${idx}" title="Delete">✕</button>`;
         list.appendChild(row);
       });
     }
@@ -288,6 +421,9 @@
     sessions().splice(+b.dataset.i, 1);
     save(db); render();
   });
+
+  $("goalPlus").addEventListener("click", () => { db.goal = Math.min(16 * 60, db.goal + 30); save(db); render(); });
+  $("goalMinus").addEventListener("click", () => { db.goal = Math.max(30, db.goal - 30); save(db); render(); });
 
   $("clear").addEventListener("click", () => {
     if (!confirm("Clear all of today's sessions?")) return;
