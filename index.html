@@ -187,7 +187,6 @@
     background: linear-gradient(180deg, rgba(129,140,248,.55), rgba(129,140,248,.14));
     min-height: 3px;
     align-self: center; margin-top: auto;
-    transition: height .5s ease;
   }
   .bar.today .fill { background: linear-gradient(180deg, #6ee7b7, rgba(52,211,153,.4)); box-shadow: 0 0 12px rgba(52,211,153,.4); }
   .bar .d { color: var(--dim); font-size: 8.5px; letter-spacing: .05em; text-transform: uppercase; }
@@ -222,7 +221,8 @@
   }
   .row .del:active { color: var(--red); }
   .empty { color: var(--dim); text-align: center; font-size: clamp(11px, 1.6vh, 14px); padding: 16px 0; }
-  .foot { display: flex; justify-content: center; }
+  .foot { display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .ver { color: rgba(126,135,152,.5); font-size: 9px; font-family: var(--mono); }
   .clear {
     appearance: none; border: 0; background: transparent; cursor: pointer;
     color: var(--dim); font: inherit; font-size: clamp(9px, 1.4vh, 11px);
@@ -257,7 +257,7 @@
       </svg>
       <div class="ring-inner">
         <div class="date" id="date"></div>
-        <div class="clock" id="clock">00<span class="dots">:</span>00<span class="dots">:</span>00</div>
+        <div class="clock"><span id="ch">00</span><span class="dots">:</span><span id="cm">00</span><span class="dots">:</span><span id="cs">00</span></div>
         <div class="state" id="state">ready</div>
       </div>
     </div>
@@ -284,7 +284,7 @@
     </div>
 
     <div class="sessions" id="sessions"></div>
-    <div class="foot"><button class="clear" id="clear">Clear today</button></div>
+    <div class="foot"><button class="clear" id="clear">Clear today</button><span class="ver" id="ver">v4</span></div>
   </div>
 </div>
 
@@ -371,6 +371,8 @@
       barFills.push({ el: fill, ms, max, today });
     });
 
+    $("date").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+
     // session rows
     const list = $("sessions");
     list.innerHTML = "";
@@ -401,7 +403,7 @@
     const now = Date.now();
     const cur = curMs();
     const { h, m, s } = fmtClock(cur);
-    $("clock").innerHTML = `${h}<span class="dots">:</span>${m}<span class="dots">:</span>${s}`;
+    $("ch").textContent = h; $("cm").textContent = m; $("cs").textContent = s;
     $("state").textContent = isRunning() ? "working" : isPaused() ? "paused" : "ready";
     const app = $("app");
     app.classList.toggle("running", isRunning());
@@ -426,7 +428,6 @@
       const ms = b.today ? dayMs : b.ms;
       b.el.style.height = Math.max(6, (ms / b.max) * 100) + "%";
     }
-    $("date").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
   };
 
   const renderAll = () => { renderList(); renderTick(); };
